@@ -3,9 +3,9 @@ import { useState } from "react";
 import LiveClock from "../components/LiveClock";
 import PhotoCapture from "../components/PhotoCapture";
 import {
+  todayJakartaDate,
   useMyAttendanceHistory,
   useSubmitAttendance,
-  useTodayAttendance,
 } from "../hooks/useAttendance";
 import { useAuth } from "../lib/auth";
 import { errorMessage } from "../lib/axios";
@@ -49,16 +49,16 @@ function submitErrorMessage(err: unknown): string {
 
 export default function AttendancePage() {
   const { user, logout } = useAuth();
-  const [page, setPage] = useState(1);
-  const today = useTodayAttendance();
-  const history = useMyAttendanceHistory({ page, page_size: 7 });
+  const history = useMyAttendanceHistory();
   const submitAttendance = useSubmitAttendance();
 
   const [photo, setPhoto] = useState<File | null>(null);
   const [notes, setNotes] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
 
-  const todayRecord = today.data;
+  const historyRows = history.data?.data ?? [];
+  const todayRecord =
+    historyRows.find((r) => r.work_date === todayJakartaDate()) ?? null;
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -85,9 +85,6 @@ export default function AttendancePage() {
       ? submitErrorMessage(submitAttendance.error)
       : null);
 
-  const historyRows = history.data?.data ?? [];
-  const historyMeta = history.data?.meta;
-
   return (
     <div className="min-h-screen bg-[#F6F7FB] font-['Plus_Jakarta_Sans',system-ui,sans-serif] text-[#14213D]">
       <header className="border-b border-[#DDE2EC] bg-white">
@@ -112,7 +109,7 @@ export default function AttendancePage() {
           <section className="rounded-2xl bg-[#14213D] p-6 text-white sm:p-8">
             <LiveClock />
             <p className="mt-6 text-sm text-white/80" role="status">
-              {today.isLoading ? "Memuat status..." : status}
+              {history.isLoading ? "Memuat status..." : status}
             </p>
             {todayRecord?.notes && (
               <p className="mt-2 text-sm text-white/70">
@@ -121,7 +118,7 @@ export default function AttendancePage() {
             )}
           </section>
 
-          {!todayRecord && !today.isLoading && (
+          {!todayRecord && !history.isLoading && (
             <form
               onSubmit={submit}
               className="space-y-4 rounded-2xl border border-[#DDE2EC] bg-white p-5 sm:p-6"
@@ -179,18 +176,20 @@ export default function AttendancePage() {
         </div>
 
         <aside className="h-fit rounded-2xl border border-[#DDE2EC] bg-white p-5">
-          <h2 className="text-lg font-bold">Riwayat absensi</h2>
+          <h2 className="text-lg font-bold">Riwayat absensi - 7 hari terakhir</h2>
           {history.isLoading && (
             <p className="mt-4 text-sm text-[#5A6580]">Memuat riwayat...</p>
           )}
           {history.isError && (
             <p className="mt-4 text-sm text-[#B42318]">Riwayat gagal dimuat.</p>
           )}
-          {!history.isLoading && !history.isError && historyRows.length === 0 && (
-            <p className="mt-4 text-sm text-[#5A6580]">
-              Belum ada riwayat absen.
-            </p>
-          )}
+          {!history.isLoading &&
+            !history.isError &&
+            historyRows.length === 0 && (
+              <p className="mt-4 text-sm text-[#5A6580]">
+                Belum ada riwayat absen.
+              </p>
+            )}
           <ul className="mt-3 divide-y divide-[#DDE2EC]">
             {historyRows.map((r) => (
               <li key={r.id} className="space-y-1 py-3">
@@ -200,45 +199,10 @@ export default function AttendancePage() {
                     {fmtTime(r.attendance_at)}
                   </span>
                 </div>
-                {r.notes && (
-                  <p className="text-xs text-[#5A6580]">{r.notes}</p>
-                )}
+                {r.notes && <p className="text-xs text-[#5A6580]">{r.notes}</p>}
               </li>
             ))}
           </ul>
-
-          {historyMeta && historyMeta.total_pages > 1 && (
-            <div className="mt-3 flex items-center justify-between border-t border-[#DDE2EC] pt-3 text-xs text-[#5A6580]">
-              <span>
-                Hal. {historyMeta.page}/{historyMeta.total_pages}
-              </span>
-              <div className="flex gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={historyMeta.page <= 1 || history.isFetching}
-                  className="rounded-md border border-[#DDE2EC] px-2.5 py-1 font-semibold text-[#14213D] hover:bg-[#F6F7FB] disabled:opacity-50"
-                >
-                  Sebelumnya
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setPage((p) =>
-                      Math.min(historyMeta.total_pages, p + 1),
-                    )
-                  }
-                  disabled={
-                    historyMeta.page >= historyMeta.total_pages ||
-                    history.isFetching
-                  }
-                  className="rounded-md border border-[#DDE2EC] px-2.5 py-1 font-semibold text-[#14213D] hover:bg-[#F6F7FB] disabled:opacity-50"
-                >
-                  Berikutnya
-                </button>
-              </div>
-            </div>
-          )}
         </aside>
       </main>
     </div>

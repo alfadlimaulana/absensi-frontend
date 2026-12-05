@@ -13,6 +13,11 @@ export default defineConfig({
         target: "http://localhost:3000",
         changeOrigin: true,
       },
+      "/storage": {
+        target: "http://localhost:8333",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/storage/, ""),
+      },
     },
   },
 });

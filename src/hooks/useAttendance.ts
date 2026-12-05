@@ -42,21 +42,8 @@ export type SubmitAttendanceInput = {
   notes?: string;
 };
 
-function todayJakartaDate(): string {
+export function todayJakartaDate(): string {
   return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
-}
-
-export function useTodayAttendance() {
-  const today = todayJakartaDate();
-  return useQuery({
-    queryKey: ["attendances", "me", "today", today],
-    queryFn: async () => {
-      const res = await api.get<MyAttendanceListResponse>("/attendances/me", {
-        params: { from_date: today, to_date: today, page: 1, page_size: 1 },
-      });
-      return res.data.data[0] ?? null;
-    },
-  });
 }
 
 export const useMyAttendanceHistory = (params: MyAttendanceParams = {}) =>
