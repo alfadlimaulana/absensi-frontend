@@ -1,7 +1,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
-import { useSaveEmployee, type Employee } from "../hooks/useEmployees";
+import {
+  useEmployee,
+  useSaveEmployee,
+  type Employee,
+} from "../hooks/useEmployees";
 import { useDepartments } from "../hooks/useDepartments";
 import { useRoles } from "../hooks/useRoles";
 import { errorMessage } from "../lib/axios";
@@ -13,6 +17,46 @@ import {
 } from "./employeeFormShared";
 
 export default function EditEmployeeForm({
+  employeeId,
+  onClose,
+  onPendingChange,
+}: {
+  employeeId: string;
+  onClose: () => void;
+  onPendingChange: (pending: boolean) => void;
+}) {
+  const employee = useEmployee(employeeId);
+
+  if (employee.isLoading) {
+    return <p className="text-sm text-[#5A6580]">Memuat data karyawan...</p>;
+  }
+
+  if (employee.isError || !employee.data) {
+    return (
+      <div className="space-y-4">
+        <p
+          role="alert"
+          className="rounded-lg bg-[#FDECEC] px-3 py-2 text-sm font-medium text-[#B42318]"
+        >
+          {employee.isError
+            ? errorMessage(employee.error)
+            : "Data karyawan tidak ditemukan."}
+        </p>
+        <EmployeeFormActions isPending={false} onClose={onClose} />
+      </div>
+    );
+  }
+
+  return (
+    <EditEmployeeFormContent
+      employee={employee.data}
+      onClose={onClose}
+      onPendingChange={onPendingChange}
+    />
+  );
+}
+
+function EditEmployeeFormContent({
   employee,
   onClose,
   onPendingChange,

@@ -1,32 +1,220 @@
-# React + TypeScript + Vite
+# Absensi WFH Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React single-page application for a work-from-home attendance system. Employees submit a daily attendance with a photo; HRD administrators manage employees and departments and monitor attendance records.
 
-Currently, two official plugins are available:
+The frontend consumes the `absensi-backend` NestJS API.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Tech Stack
 
-## React Compiler
+- **Framework:** React 19 + TypeScript
+- **Build tool:** Vite 8
+- **Styling:** Tailwind CSS 4 (`@tailwindcss/vite`)
+- **Routing:** React Router 7
+- **Server state:** TanStack Query 5
+- **HTTP client:** Axios
+- **Forms:** React Hook Form + Zod
+- **Lint:** oxlint
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Features
 
-## Expanding the Oxlint configuration
+- Email/password login with JWT stored in `localStorage`.
+- Session restore through `GET /auth/me` on page load.
+- Route protection by authentication and by admin role.
+- Employee attendance page:
+  - Submit today's WFH attendance with a camera/photo upload.
+  - JPEG, PNG, or WebP only, maximum 10 MB.
+  - View the last 7 days of attendance history.
+- Admin attendance monitoring:
+  - Search by employee number, name, or email.
+  - Filter by department and date range.
+  - View attendance photo evidence.
+- Employee management:
+  - Searchable, filterable, paginated employee table.
+  - Create, edit, and activate/deactivate employees.
+  - Edit form fetches fresh employee detail from the API.
+  - Link from an employee to their filtered attendance records.
+- Department management:
+  - Searchable, paginated department table with employee counts.
+  - Create, edit, and delete departments.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+## Prerequisites
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+- Node.js 20.19+ or 22.12+
+- npm
+- The backend API running at `http://localhost:3000` (recommended for local development)
+
+## Getting Started
+
+### 1. Install dependencies
+
+```bash
+npm install
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+### 2. Configure the API URL (optional)
+
+By default, Axios uses `/api`, and Vite proxies it to `http://localhost:3000`.
+
+To point the app at another backend, create `.env` in `absensi-frontend/`:
+
+```dotenv
+VITE_API_URL=http://localhost:3000/api
+```
+
+| Variable | Description |
+|---|---|
+| `VITE_API_URL` | Backend API base URL. Defaults to `/api` and uses the Vite proxy. |
+
+Do not commit local environment files.
+
+### 3. Start the backend
+
+From `absensi-backend/`, start PostgreSQL and SeaweedFS, run migrations/seed, then start the API:
+
+```bash
+docker compose up -d
+npx prisma migrate deploy
+npx prisma db seed
+npm run start:dev
+```
+
+See the backend README for details.
+
+### 4. Start the frontend
+
+```bash
+npm run dev
+```
+
+Open `http://localhost:5173`.
+
+The backend CORS configuration allows this origin by default.
+
+## Scripts
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Start the Vite dev server on port `5173`. |
+| `npm run build` | Type-check and build the production bundle into `dist/`. |
+| `npm run preview` | Preview the production build locally. |
+| `npm run lint` | Run oxlint. |
+
+There is no frontend test script configured.
+
+## Routes
+
+| Route | Access | Page |
+|---|---|---|
+| `/login` | Public | Login |
+| `/` | Any signed-in employee | Submit attendance and view history |
+| `/admin` | HRD admin | Attendance monitoring |
+| `/admin/employees` | HRD admin | Employee management |
+| `/admin/departments` | HRD admin | Department management |
+| `*` | — | Redirects to `/` |
+
+## Project Structure
+
+```text
+src/
+  main.tsx               App entry, QueryClient, AuthProvider, BrowserRouter
+  App.tsx                Route definitions
+  pages/
+    LoginPage.tsx        Login form
+    AttendancePage.tsx   Employee attendance submission and history
+    AdminPage.tsx        HRD attendance monitoring
+    EmployeesPage.tsx    Employee table and actions
+    DepartmentsPage.tsx  Department table and CRUD modals
+  components/
+    AdminShell.tsx       Admin header and navigation
+    ProtectedRoute.tsx   Auth and role route guards
+    EmployeeFormModal.tsx
+    CreateEmployeeForm.tsx
+    EditEmployeeForm.tsx
+    PhotoCapture.tsx     Camera/file photo picker with validation
+    PhotoModal.tsx
+    LiveClock.tsx
+  hooks/                 TanStack Query hooks for API calls
+  lib/
+    axios.ts             Axios instance, auth header, 401 handling
+    auth.tsx             Auth context, login/logout/session restore
+  schemas/               Zod validation schemas
+```
+
+## Authentication Flow
+
+1. `POST /auth/login` returns an access token and employee profile.
+2. The token is saved under the `localStorage` key `token`.
+3. `AuthProvider` restores the session on load with `GET /auth/me`.
+4. Axios adds `Authorization: Bearer <token>` to every request.
+5. A `401` response clears the token and redirects to `/login` (except for the login request itself).
+6. Logout removes the token and clears the TanStack Query cache.
+
+Roles are mapped as:
+
+- `HRD_ADMIN` → `user.role === "admin"`
+- `EMPLOYEE` → `user.role === "employee"`
+
+## API Usage
+
+The app talks to these backend endpoints:
+
+| Area | Endpoints |
+|---|---|
+| Auth | `POST /auth/login`, `GET /auth/me` |
+| Attendance | `POST /attendances`, `GET /attendances/me` |
+| Admin attendance | `GET /attendances` |
+| Employees | `GET /employees`, `GET /employees/:id`, `POST /employees`, `PATCH /employees/:id` |
+| Departments | `GET /departments`, `GET /departments/dropdown`, `POST/PATCH/DELETE /departments` |
+| Roles | `GET /roles` |
+
+Query hooks live in `src/hooks/` and cache data under keys such as `["employees"]`, `["departments"]`, and `["attendances"]`.
+
+## Attendance Photo Rules
+
+- Accepted formats: JPEG, PNG, WebP.
+- Maximum size: 10 MB.
+- On phones, `capture="user"` opens the front camera.
+- Photos are uploaded as `multipart/form-data` with an optional `notes` field.
+- Only one attendance is allowed per employee per work date.
+
+## Development Proxy
+
+`vite.config.ts` proxies:
+
+| Path | Target |
+|---|---|
+| `/api` | `http://localhost:3000` |
+| `/storage` | `http://localhost:8333` |
+
+This avoids CORS issues in local development and keeps the default `VITE_API_URL=/api`.
+
+## Build and Preview
+
+```bash
+npm run build
+npm run preview
+```
+
+The production build is written to `dist/`. Serve it behind any static host that forwards `/api` to the backend, or set `VITE_API_URL` to the backend's full URL at build time.
+
+## Troubleshooting
+
+**Login fails or requests return `401`**
+
+Make sure the backend is running and the email/password account exists. The backend seed does not create employee accounts; create an HRD admin first as described in the backend README.
+
+**API requests hit the wrong server**
+
+Either run the backend on `localhost:3000` so the Vite proxy works, or set `VITE_API_URL` to the correct API base URL and restart the dev server.
+
+**CORS errors**
+
+Use the dev server on `http://localhost:5173`, or update the backend CORS origin in `absensi-backend/src/main.ts`.
+
+**Camera capture does not open**
+
+Camera access generally requires `localhost` or HTTPS. File selection still works as a fallback.
+
+**Photo upload is rejected**
+
+Check that the file is JPEG, PNG, or WebP and no larger than 10 MB.

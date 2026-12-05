@@ -34,7 +34,7 @@ export default function EmployeeFormModal({ employee, onClose }: Props) {
 
         {isEdit ? (
           <EditEmployeeForm
-            employee={employee}
+            employeeId={employee.id}
             onClose={onClose}
             onPendingChange={setIsPending}
           />

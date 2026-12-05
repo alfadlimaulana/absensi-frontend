@@ -87,6 +87,14 @@ export const useEmployees = (params: EmployeeListParams = {}) =>
     placeholderData: keepPreviousData,
   });
 
+export const useEmployee = (id: string | null) =>
+  useQuery({
+    queryKey: ["employees", "detail", id],
+    queryFn: async () =>
+      (await api.get<{ data: Employee }>(`/employees/${id}`)).data.data,
+    enabled: !!id,
+  });
+
 export function useCreateEmployee() {
   const qc = useQueryClient();
   return useMutation({
