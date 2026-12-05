@@ -1,3 +1,4 @@
+import { useAuth } from "../lib/auth";
 import { useState } from "react";
 import LiveClock from "../components/LiveClock";
 import PhotoCapture from "../components/PhotoCapture";
@@ -24,6 +25,7 @@ const fmtDay = (date: string) =>
   });
 
 export default function AttendancePage() {
+  const { user, logout } = useAuth();
   const today = useToday();
   const history = useHistory();
   const [photo, setPhoto] = useState<File | null>(null);
@@ -54,9 +56,17 @@ export default function AttendancePage() {
       <header className="border-b border-[#DDE2EC] bg-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
           <span className="text-lg font-extrabold">Absensi WFH</span>
-          <button className="rounded-lg px-3 py-1.5 text-sm font-semibold text-[#5A6580] hover:bg-[#F6F7FB] focus-visible:outline-2 focus-visible:outline-[#0E7C86]">
-            Keluar
-          </button>
+          <div className="flex items-center gap-2">
+            <span className="hidden text-sm text-[#5A6580] sm:inline">
+              {user?.name}
+            </span>
+            <button
+              onClick={logout}
+              className="rounded-lg px-3 py-1.5 text-sm font-semibold text-[#5A6580] hover:bg-[#F6F7FB] focus-visible:outline-2 focus-visible:outline-[#0E7C86]"
+            >
+              Keluar
+            </button>
+          </div>
         </div>
       </header>
 

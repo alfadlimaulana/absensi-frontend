@@ -1,3 +1,4 @@
+import { useAuth } from "../lib/auth";
 import { NavLink } from "react-router-dom";
 
 const tabs = [
@@ -5,7 +6,12 @@ const tabs = [
   { to: "/admin/employees", label: "Karyawan", end: false },
 ];
 
-export default function AdminShell({ children }: { children: React.ReactNode }) {
+export default function AdminShell({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const { user, logout } = useAuth();
   return (
     <div className="min-h-screen bg-[#F6F7FB] font-['Plus_Jakarta_Sans',system-ui,sans-serif] text-[#14213D]">
       <header className="border-b border-[#DDE2EC] bg-white">
@@ -13,7 +19,9 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           <div className="flex flex-wrap items-center gap-x-6">
             <div className="flex items-center gap-2 py-3">
               <span className="text-lg font-extrabold">Absensi WFH</span>
-              <span className="rounded-md bg-[#E9F4F5] px-2 py-0.5 text-sm font-bold text-[#0A5F67]">Admin</span>
+              <span className="rounded-md bg-[#E9F4F5] px-2 py-0.5 text-sm font-bold text-[#0A5F67]">
+                Admin
+              </span>
             </div>
             <nav aria-label="Menu admin" className="flex gap-1">
               {tabs.map((t) => (
@@ -34,9 +42,17 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
               ))}
             </nav>
           </div>
-          <button className="rounded-lg px-3 py-1.5 text-sm font-semibold text-[#5A6580] hover:bg-[#F6F7FB] focus-visible:outline-2 focus-visible:outline-[#0E7C86]">
-            Keluar
-          </button>
+          <div className="flex items-center gap-2">
+            <span className="hidden text-sm text-[#5A6580] sm:inline">
+              {user?.name}
+            </span>
+            <button
+              onClick={logout}
+              className="rounded-lg px-3 py-1.5 text-sm font-semibold text-[#5A6580] hover:bg-[#F6F7FB] focus-visible:outline-2 focus-visible:outline-[#0E7C86]"
+            >
+              Keluar
+            </button>
+          </div>
         </div>
       </header>
       {children}
