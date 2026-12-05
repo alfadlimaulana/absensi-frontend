@@ -2,6 +2,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useSaveEmployee, type Employee } from "../hooks/useEmployees";
+import { useDepartments } from "../hooks/useDepartments";
+import { useRoles } from "../hooks/useRoles";
 import { errorMessage } from "../lib/axios";
 import { editEmployeeSchema, type EditFormValues } from "../schemas/employee";
 import {
@@ -20,6 +22,8 @@ export default function EditEmployeeForm({
   onPendingChange: (pending: boolean) => void;
 }) {
   const save = useSaveEmployee();
+  const departments = useDepartments();
+  const roles = useRoles();
   const {
     register,
     handleSubmit,
@@ -129,35 +133,52 @@ export default function EditEmployeeForm({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <label className="block text-sm font-semibold">
-          ID Departemen
-          <input
+          Departemen
+          <select
             className={inputCls}
-            type="number"
-            min={1}
-            step={1}
+            disabled={departments.isLoading}
             aria-invalid={!!errors.department_id}
             {...register("department_id")}
-          />
-          {errors.department_id && (
+          >
+            <option value="">Pilih departemen</option>
+            {departments.data?.data.map((department) => (
+              <option key={department.id} value={department.id}>
+                {department.name}
+              </option>
+            ))}
+          </select>
+          {errors.department_id ? (
             <span className={fieldErrorCls}>
               {errors.department_id.message}
             </span>
-          )}
+          ) : departments.isError ? (
+            <span className="mt-1 block text-xs font-normal text-[#B42318]">
+              Gagal memuat departemen.
+            </span>
+          ) : null}
         </label>
 
         <label className="block text-sm font-semibold">
-          ID Peran
-          <input
+          Peran
+          <select
             className={inputCls}
-            type="number"
-            min={1}
-            step={1}
+            disabled={roles.isLoading}
             aria-invalid={!!errors.role_id}
             {...register("role_id")}
-          />
-          {errors.role_id && (
+          >
+            {roles.data?.data.map((role) => (
+              <option key={role.id} value={role.id}>
+                {role.name}
+              </option>
+            ))}
+          </select>
+          {errors.role_id ? (
             <span className={fieldErrorCls}>{errors.role_id.message}</span>
-          )}
+          ) : roles.isError ? (
+            <span className="mt-1 block text-xs font-normal text-[#B42318]">
+              Gagal memuat peran.
+            </span>
+          ) : null}
         </label>
 
         <label className="block text-sm font-semibold">

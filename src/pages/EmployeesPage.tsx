@@ -7,6 +7,7 @@ import {
   type Employee,
   type EmployeeListParams,
 } from "../hooks/useEmployees";
+import { useDepartments } from "../hooks/useDepartments";
 import { errorMessage } from "../lib/axios";
 
 type ActiveFilter = "all" | "active" | "inactive";
@@ -35,12 +36,13 @@ export default function EmployeesPage() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState<ActiveFilter>("all");
   const [employmentStatus, setEmploymentStatus] = useState("");
-  const [departmentIdInput, setDepartmentIdInput] = useState("");
+  const [departmentId, setDepartmentId] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
 
   const [editing, setEditing] = useState<Employee | "new" | null>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const departments = useDepartments();
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -50,17 +52,11 @@ export default function EmployeesPage() {
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
-  const parsedDeptId = /^\d+$/.test(departmentIdInput.trim())
-    ? Number(departmentIdInput.trim())
-    : undefined;
-
   const params: EmployeeListParams = {
     page,
     page_size: pageSize,
     ...(debouncedSearch ? { search: debouncedSearch } : {}),
-    ...(parsedDeptId && parsedDeptId > 0
-      ? { department_id: parsedDeptId }
-      : {}),
+    ...(departmentId ? { department_id: Number(departmentId) } : {}),
     ...(employmentStatus ? { employment_status: employmentStatus } : {}),
     ...(activeFilter !== "all"
       ? { is_active: activeFilter === "active" }
@@ -112,20 +108,29 @@ export default function EmployeesPage() {
                 className={`${field} w-full`}
               />
             </label>
-            <label className="w-32 text-sm font-semibold">
-              ID Departemen
-              <input
-                type="number"
-                min={1}
-                step={1}
-                value={departmentIdInput}
+            <label className="min-w-[12rem] text-sm font-semibold">
+              Departemen
+              <select
+                value={departmentId}
                 onChange={(e) => {
-                  setDepartmentIdInput(e.target.value);
+                  setDepartmentId(e.target.value);
                   setPage(1);
                 }}
-                placeholder="Semua"
+                disabled={departments.isLoading}
                 className={`${field} w-full`}
-              />
+              >
+                <option value="">Semua departemen</option>
+                {departments.data?.data.map((department) => (
+                  <option key={department.id} value={department.id}>
+                    {department.name}
+                  </option>
+                ))}
+              </select>
+              {departments.isError && (
+                <span className="mt-1 block text-xs font-normal text-[#B42318]">
+                  Gagal memuat departemen.
+                </span>
+              )}
             </label>
             <label className="text-sm font-semibold">
               Status kerja
@@ -289,7 +294,7 @@ export default function EmployeesPage() {
             {!isLoading && !isError && rows.length === 0 && (
               <p className="p-6 text-sm text-[#5A6580]">
                 {debouncedSearch ||
-                parsedDeptId ||
+                departmentId ||
                 employmentStatus ||
                 activeFilter !== "all"
                   ? "Tidak ada karyawan yang cocok dengan filter ini."

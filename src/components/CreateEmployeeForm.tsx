@@ -6,6 +6,8 @@ import {
   useCreateEmployee,
   type CreateEmployeePayload,
 } from "../hooks/useEmployees";
+import { useDepartments } from "../hooks/useDepartments";
+import { useRoles } from "../hooks/useRoles";
 import { errorMessage } from "../lib/axios";
 import {
   createEmployeeSchema,
@@ -43,6 +45,8 @@ export default function CreateEmployeeForm({
   onPendingChange: (pending: boolean) => void;
 }) {
   const create = useCreateEmployee();
+  const departments = useDepartments();
+  const roles = useRoles();
   const {
     register,
     handleSubmit,
@@ -153,36 +157,52 @@ export default function CreateEmployeeForm({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <label className="block text-sm font-semibold">
-          ID Departemen
-          <input
+          Departemen
+          <select
             className={inputCls}
-            type="number"
-            min={1}
-            step={1}
-            placeholder="2"
+            disabled={departments.isLoading}
             aria-invalid={!!errors.department_id}
             {...register("department_id")}
-          />
-          {errors.department_id && (
+          >
+            <option value="">Pilih departemen</option>
+            {departments.data?.data.map((department) => (
+              <option key={department.id} value={department.id}>
+                {department.name}
+              </option>
+            ))}
+          </select>
+          {errors.department_id ? (
             <span className={fieldErrorCls}>
               {errors.department_id.message}
             </span>
-          )}
+          ) : departments.isError ? (
+            <span className="mt-1 block text-xs font-normal text-[#B42318]">
+              Gagal memuat departemen.
+            </span>
+          ) : null}
         </label>
 
         <label className="block text-sm font-semibold">
-          ID Peran
-          <input
+          Peran
+          <select
             className={inputCls}
-            type="number"
-            min={1}
-            step={1}
-            placeholder="Opsional"
+            disabled={roles.isLoading}
             aria-invalid={!!errors.role_id}
             {...register("role_id")}
-          />
+          >
+            <option value="">Default (EMPLOYEE)</option>
+            {roles.data?.data.map((role) => (
+              <option key={role.id} value={role.id}>
+                {role.name}
+              </option>
+            ))}
+          </select>
           {errors.role_id ? (
             <span className={fieldErrorCls}>{errors.role_id.message}</span>
+          ) : roles.isError ? (
+            <span className="mt-1 block text-xs font-normal text-[#B42318]">
+              Gagal memuat peran.
+            </span>
           ) : (
             <span className="mt-1 block text-xs font-normal text-[#5A6580]">
               Kosongkan untuk default EMPLOYEE.
