@@ -4,6 +4,7 @@ import { NavLink } from "react-router-dom";
 const tabs = [
   { to: "/admin", label: "Absensi", end: true },
   { to: "/admin/employees", label: "Karyawan", end: false },
+  { to: "/admin/departments", label: "Departemen", end: false },
 ];
 
 export default function AdminShell({

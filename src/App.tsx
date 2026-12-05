@@ -2,6 +2,7 @@ import "./App.css";
 import { Navigate, Route, Routes } from "react-router-dom";
 import AttendancePage from "./pages/AttendancePage";
 import AdminPage from "./pages/AdminPage";
+import DepartmentsPage from "./pages/DepartmentsPage";
 import EmployeesPage from "./pages/EmployeesPage";
 import LoginPage from "./pages/LoginPage";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -20,6 +21,7 @@ function App() {
       <Route element={<ProtectedRoute role="admin" />}>
         <Route path="/admin" element={<AdminPage />} />
         <Route path="/admin/employees" element={<EmployeesPage />} />
+        <Route path="/admin/departments" element={<DepartmentsPage />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />
