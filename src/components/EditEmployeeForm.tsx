@@ -1,0 +1,193 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { useSaveEmployee, type Employee } from "../hooks/useEmployees";
+import { errorMessage } from "../lib/axios";
+import { editEmployeeSchema, type EditFormValues } from "../schemas/employee";
+import {
+  EmployeeFormActions,
+  fieldErrorCls,
+  inputCls,
+} from "./employeeFormShared";
+
+export default function EditEmployeeForm({
+  employee,
+  onClose,
+  onPendingChange,
+}: {
+  employee: Employee;
+  onClose: () => void;
+  onPendingChange: (pending: boolean) => void;
+}) {
+  const save = useSaveEmployee();
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<EditFormValues>({
+    resolver: zodResolver(editEmployeeSchema),
+    defaultValues: {
+      employee_number: employee.employee_number,
+      full_name: employee.full_name,
+      email: employee.email,
+      phone: employee.phone,
+      department_id: employee.department ? String(employee.department.id) : "",
+      role_id: String(employee.role.id),
+      hire_date: employee.hire_date,
+      employment_status:
+        employee.employment_status === "INACTIVE" ? "INACTIVE" : "ACTIVE",
+    },
+  });
+
+  useEffect(() => {
+    onPendingChange(save.isPending);
+  }, [save.isPending, onPendingChange]);
+
+  const onSubmit = handleSubmit(({ department_id, role_id, ...rest }) => {
+    save.mutate(
+      {
+        id: employee.id,
+        ...rest,
+        department_id: Number(department_id),
+        ...(role_id ? { role_id: Number(role_id) } : {}),
+      },
+      { onSuccess: onClose },
+    );
+  });
+
+  return (
+    <form onSubmit={onSubmit} noValidate className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <label className="block text-sm font-semibold">
+          Nomor karyawan
+          <input
+            className={inputCls}
+            autoFocus
+            aria-invalid={!!errors.employee_number}
+            {...register("employee_number")}
+          />
+          {errors.employee_number && (
+            <span className={fieldErrorCls}>
+              {errors.employee_number.message}
+            </span>
+          )}
+        </label>
+
+        <label className="block text-sm font-semibold">
+          Tanggal masuk
+          <input
+            className={inputCls}
+            type="date"
+            aria-invalid={!!errors.hire_date}
+            {...register("hire_date")}
+          />
+          {errors.hire_date && (
+            <span className={fieldErrorCls}>{errors.hire_date.message}</span>
+          )}
+        </label>
+      </div>
+
+      <label className="block text-sm font-semibold">
+        Nama lengkap
+        <input
+          className={inputCls}
+          aria-invalid={!!errors.full_name}
+          {...register("full_name")}
+        />
+        {errors.full_name && (
+          <span className={fieldErrorCls}>{errors.full_name.message}</span>
+        )}
+      </label>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <label className="block text-sm font-semibold">
+          Email
+          <input
+            className={inputCls}
+            type="email"
+            aria-invalid={!!errors.email}
+            {...register("email")}
+          />
+          {errors.email && (
+            <span className={fieldErrorCls}>{errors.email.message}</span>
+          )}
+        </label>
+
+        <label className="block text-sm font-semibold">
+          Nomor telepon
+          <input
+            className={inputCls}
+            type="tel"
+            aria-invalid={!!errors.phone}
+            {...register("phone")}
+          />
+          {errors.phone && (
+            <span className={fieldErrorCls}>{errors.phone.message}</span>
+          )}
+        </label>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <label className="block text-sm font-semibold">
+          ID Departemen
+          <input
+            className={inputCls}
+            type="number"
+            min={1}
+            step={1}
+            aria-invalid={!!errors.department_id}
+            {...register("department_id")}
+          />
+          {errors.department_id && (
+            <span className={fieldErrorCls}>
+              {errors.department_id.message}
+            </span>
+          )}
+        </label>
+
+        <label className="block text-sm font-semibold">
+          ID Peran
+          <input
+            className={inputCls}
+            type="number"
+            min={1}
+            step={1}
+            aria-invalid={!!errors.role_id}
+            {...register("role_id")}
+          />
+          {errors.role_id && (
+            <span className={fieldErrorCls}>{errors.role_id.message}</span>
+          )}
+        </label>
+
+        <label className="block text-sm font-semibold">
+          Status kerja
+          <select
+            className={inputCls}
+            aria-invalid={!!errors.employment_status}
+            {...register("employment_status")}
+          >
+            <option value="ACTIVE">ACTIVE</option>
+            <option value="INACTIVE">INACTIVE</option>
+          </select>
+          {errors.employment_status && (
+            <span className={fieldErrorCls}>
+              {errors.employment_status.message}
+            </span>
+          )}
+        </label>
+      </div>
+
+      {save.isError && (
+        <p
+          role="alert"
+          className="rounded-lg bg-[#FDECEC] px-3 py-2 text-sm font-medium text-[#B42318]"
+        >
+          {errorMessage(save.error)}
+        </p>
+      )}
+
+      <EmployeeFormActions isPending={save.isPending} onClose={onClose} />
+    </form>
+  );
+}

@@ -1,20 +1,29 @@
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import AdminShell from "../components/AdminShell";
 import EmployeeFormModal from "../components/EmployeeFormModal";
 import {
   useEmployees,
   useSaveEmployee,
   type Employee,
+  type EmployeeListParams,
 } from "../hooks/useEmployees";
 import { errorMessage } from "../lib/axios";
 
-type Filter = "all" | "active" | "inactive";
+type ActiveFilter = "all" | "active" | "inactive";
 
-const FILTERS: { key: Filter; label: string }[] = [
+const ACTIVE_FILTERS: { key: ActiveFilter; label: string }[] = [
   { key: "all", label: "Semua" },
   { key: "active", label: "Aktif" },
   { key: "inactive", label: "Nonaktif" },
 ];
+
+const EMPLOYMENT_STATUSES = [
+  { key: "", label: "Semua" },
+  { key: "ACTIVE", label: "ACTIVE" },
+  { key: "INACTIVE", label: "INACTIVE" },
+];
+
+const PAGE_SIZES = [10, 20, 50, 100];
 
 const field =
   "mt-1 block rounded-lg border border-[#B8C1D4] px-3 py-2 font-normal focus-visible:outline-2 focus-visible:outline-[#0E7C86]";
@@ -22,28 +31,47 @@ const rowBtn =
   "rounded-lg px-3 py-1.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-[#0E7C86]";
 
 export default function EmployeesPage() {
-  const { data, isLoading, isError, error } = useEmployees();
-  const toggle = useSaveEmployee();
+  const [searchInput, setSearchInput] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [activeFilter, setActiveFilter] = useState<ActiveFilter>("all");
+  const [employmentStatus, setEmploymentStatus] = useState("");
+  const [departmentIdInput, setDepartmentIdInput] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
 
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
   const [editing, setEditing] = useState<Employee | "new" | null>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
 
-  const rows = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return (data ?? [])
-      .filter((e) => filter === "all" || (filter === "active") === e.is_active)
-      .filter(
-        (e) =>
-          !q ||
-          e.name.toLowerCase().includes(q) ||
-          e.email.toLowerCase().includes(q),
-      )
-      .sort((a, b) => a.name.localeCompare(b.name, "id"));
-  }, [data, filter, query]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchInput.trim());
+      setPage(1);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
 
-  const activeCount = data?.filter((e) => e.is_active).length ?? 0;
+  const parsedDeptId = /^\d+$/.test(departmentIdInput.trim())
+    ? Number(departmentIdInput.trim())
+    : undefined;
+
+  const params: EmployeeListParams = {
+    page,
+    page_size: pageSize,
+    ...(debouncedSearch ? { search: debouncedSearch } : {}),
+    ...(parsedDeptId && parsedDeptId > 0
+      ? { department_id: parsedDeptId }
+      : {}),
+    ...(employmentStatus ? { employment_status: employmentStatus } : {}),
+    ...(activeFilter !== "all"
+      ? { is_active: activeFilter === "active" }
+      : {}),
+  };
+
+  const { data, isLoading, isFetching, isError, error } = useEmployees(params);
+  const toggle = useSaveEmployee();
+
+  const rows = data?.data ?? [];
+  const meta = data?.meta;
 
   function setActive(e: Employee, is_active: boolean) {
     toggle.mutate(
@@ -61,7 +89,7 @@ export default function EmployeesPage() {
             <p className="text-sm text-[#5A6580]">
               {isLoading
                 ? "Memuat..."
-                : `${activeCount} karyawan aktif dari ${data?.length ?? 0} terdaftar`}
+                : `${meta?.total ?? 0} karyawan ditemukan`}
             </p>
           </div>
           <button
@@ -78,20 +106,55 @@ export default function EmployeesPage() {
               Cari karyawan
               <input
                 type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Nama atau email"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Nomor, nama, atau email"
+                className={`${field} w-full`}
+              />
+            </label>
+            <label className="w-32 text-sm font-semibold">
+              ID Departemen
+              <input
+                type="number"
+                min={1}
+                step={1}
+                value={departmentIdInput}
+                onChange={(e) => {
+                  setDepartmentIdInput(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Semua"
                 className={`${field} w-full`}
               />
             </label>
             <label className="text-sm font-semibold">
-              Status
+              Status kerja
               <select
-                value={filter}
-                onChange={(e) => setFilter(e.target.value as Filter)}
+                value={employmentStatus}
+                onChange={(e) => {
+                  setEmploymentStatus(e.target.value);
+                  setPage(1);
+                }}
                 className={field}
               >
-                {FILTERS.map((f) => (
+                {EMPLOYMENT_STATUSES.map((s) => (
+                  <option key={s.key || "all"} value={s.key}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-sm font-semibold">
+              Status akun
+              <select
+                value={activeFilter}
+                onChange={(e) => {
+                  setActiveFilter(e.target.value as ActiveFilter);
+                  setPage(1);
+                }}
+                className={field}
+              >
+                {ACTIVE_FILTERS.map((f) => (
                   <option key={f.key} value={f.key}>
                     {f.label}
                   </option>
@@ -110,11 +173,12 @@ export default function EmployeesPage() {
           )}
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm">
+            <table className="w-full min-w-[720px] text-left text-sm">
               <thead className="text-[#5A6580]">
                 <tr className="border-b border-[#DDE2EC]">
                   <th className="px-4 py-3 font-semibold">Karyawan</th>
                   <th className="px-4 py-3 font-semibold">Departemen</th>
+                  <th className="px-4 py-3 font-semibold">Tanggal masuk</th>
                   <th className="px-4 py-3 font-semibold">Status</th>
                   <th className="px-4 py-3 text-right font-semibold">Aksi</th>
                 </tr>
@@ -126,28 +190,37 @@ export default function EmployeesPage() {
                     className={e.is_active ? "" : "bg-[#FAFBFD] text-[#5A6580]"}
                   >
                     <td className="px-4 py-3">
-                      {/* Later: wrap the name in <Link to={`/admin/employees/${e.id}`}> for the detail page */}
                       <span className="block font-semibold text-[#14213D]">
-                        {e.name}
-                        {e.role === "admin" && (
+                        {e.full_name}
+                        <span className="ml-2 text-xs font-normal text-[#5A6580]">
+                          {e.employee_number}
+                        </span>
+                        {e.role.name === "HRD_ADMIN" && (
                           <span className="ml-2 rounded-md bg-[#E9F4F5] px-1.5 py-0.5 text-xs font-bold text-[#0A5F67]">
-                            Admin
+                            HRD Admin
                           </span>
                         )}
                       </span>
-                      <span>{e.email}</span>
+                      <span className="block">{e.email}</span>
+                      <span className="text-xs text-[#5A6580]">{e.phone}</span>
                     </td>
-                    <td className="px-4 py-3">{e.department ?? "-"}</td>
+                    <td className="px-4 py-3">{e.department?.name ?? "-"}</td>
+                    <td className="px-4 py-3">{e.hire_date}</td>
                     <td className="px-4 py-3">
-                      <span
-                        className={`rounded-md px-2 py-1 text-xs font-bold ${
-                          e.is_active
-                            ? "bg-[#E7F6EE] text-[#1B7A4B]"
-                            : "bg-[#EEF0F5] text-[#5A6580]"
-                        }`}
-                      >
-                        {e.is_active ? "Aktif" : "Nonaktif"}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`rounded-md px-2 py-1 text-xs font-bold ${
+                            e.is_active
+                              ? "bg-[#E7F6EE] text-[#1B7A4B]"
+                              : "bg-[#EEF0F5] text-[#5A6580]"
+                          }`}
+                        >
+                          {e.is_active ? "Aktif" : "Nonaktif"}
+                        </span>
+                        <span className="rounded-md bg-[#F6F7FB] px-2 py-1 text-xs font-semibold text-[#5A6580]">
+                          {e.employment_status}
+                        </span>
+                      </div>
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap justify-end gap-1">
@@ -215,12 +288,66 @@ export default function EmployeesPage() {
             )}
             {!isLoading && !isError && rows.length === 0 && (
               <p className="p-6 text-sm text-[#5A6580]">
-                {data?.length
-                  ? "Tidak ada karyawan yang cocok dengan pencarian ini."
+                {debouncedSearch ||
+                parsedDeptId ||
+                employmentStatus ||
+                activeFilter !== "all"
+                  ? "Tidak ada karyawan yang cocok dengan filter ini."
                   : "Belum ada karyawan. Tambahkan karyawan pertama."}
               </p>
             )}
           </div>
+
+          {meta && meta.total > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#DDE2EC] px-4 py-3 text-sm text-[#5A6580]">
+              <div className="flex items-center gap-2">
+                <span>
+                  Halaman {meta.page} dari {meta.total_pages} ({meta.total}{" "}
+                  total)
+                </span>
+                {isFetching && !isLoading && (
+                  <span className="text-xs">Memperbarui...</span>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <label className="flex items-center gap-1.5">
+                  <span>Per halaman</span>
+                  <select
+                    value={pageSize}
+                    onChange={(e) => {
+                      setPageSize(Number(e.target.value));
+                      setPage(1);
+                    }}
+                    className="rounded-lg border border-[#B8C1D4] px-2 py-1 text-sm text-[#14213D]"
+                  >
+                    {PAGE_SIZES.map((size) => (
+                      <option key={size} value={size}>
+                        {size}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={meta.page <= 1 || isFetching}
+                  className="rounded-lg border border-[#DDE2EC] px-3 py-1 font-semibold text-[#14213D] hover:bg-[#F6F7FB] disabled:opacity-50"
+                >
+                  Sebelumnya
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPage((p) => Math.min(meta.total_pages, p + 1))
+                  }
+                  disabled={meta.page >= meta.total_pages || isFetching}
+                  className="rounded-lg border border-[#DDE2EC] px-3 py-1 font-semibold text-[#14213D] hover:bg-[#F6F7FB] disabled:opacity-50"
+                >
+                  Berikutnya
+                </button>
+              </div>
+            </div>
+          )}
         </section>
       </main>
 
