@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 
-const MAX_MB = 5;
+const MAX_MB = 10;
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 type Props = {
   file: File | null;
@@ -32,8 +33,8 @@ export default function PhotoCapture({
     const picked = e.target.files?.[0];
     e.target.value = ""; // allow re-picking the same file
     if (!picked) return;
-    if (!picked.type.startsWith("image/"))
-      return onError("File harus berupa gambar.");
+    if (!ALLOWED_TYPES.includes(picked.type))
+      return onError("Format foto harus JPEG, PNG, atau WebP.");
     if (picked.size > MAX_MB * 1024 * 1024)
       return onError(`Ukuran foto maksimal ${MAX_MB} MB.`);
     onChange(picked);
@@ -44,7 +45,7 @@ export default function PhotoCapture({
       <input
         ref={inputRef}
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp"
         capture="user" // opens the front camera on phones
         className="sr-only"
         onChange={handlePick}
