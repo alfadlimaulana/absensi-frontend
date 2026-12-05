@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import AdminShell from "../components/AdminShell";
 import PhotoModal from "../components/PhotoModal";
 import {
@@ -32,9 +33,18 @@ const fmtDate = (date: string) =>
 
 export default function AdminPage() {
   const today = todayJakartaDate();
-  const [fromDate, setFromDate] = useState(today);
-  const [toDate, setToDate] = useState(today);
-  const [departmentId, setDepartmentId] = useState("");
+  const [searchParams] = useSearchParams();
+  const [searchInput, setSearchInput] = useState(
+    searchParams.get("search") ?? "",
+  );
+  const [search, setSearch] = useState(searchParams.get("search") ?? "");
+  const [departmentId, setDepartmentId] = useState(
+    searchParams.get("department_id") ?? "",
+  );
+  const [fromDate, setFromDate] = useState(
+    searchParams.get("from_date") ?? today,
+  );
+  const [toDate, setToDate] = useState(searchParams.get("to_date") ?? today);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [viewing, setViewing] = useState<{ url: string; title: string } | null>(
@@ -43,12 +53,21 @@ export default function AdminPage() {
 
   const departments = useDepartments();
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setSearch(searchInput.trim());
+      setPage(1);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
+
   const params: AdminAttendanceParams = {
     page,
     page_size: pageSize,
+    ...(search ? { search } : {}),
+    ...(departmentId ? { department_id: Number(departmentId) } : {}),
     ...(fromDate ? { from_date: fromDate } : {}),
     ...(toDate ? { to_date: toDate } : {}),
-    ...(departmentId ? { department_id: Number(departmentId) } : {}),
   };
 
   const { data, isLoading, isFetching, isError, error } =
@@ -71,30 +90,14 @@ export default function AdminPage() {
 
         <section className="rounded-2xl border border-[#DDE2EC] bg-white">
           <div className="flex flex-wrap items-end gap-3 border-b border-[#DDE2EC] p-4">
-            <label className="text-sm font-semibold">
-              Dari tanggal
+            <label className="min-w-[12rem] flex-1 text-sm font-semibold">
+              Cari karyawan
               <input
-                type="date"
-                value={fromDate}
-                max={today}
-                onChange={(e) => {
-                  setFromDate(e.target.value);
-                  setPage(1);
-                }}
-                className={field}
-              />
-            </label>
-            <label className="text-sm font-semibold">
-              Sampai tanggal
-              <input
-                type="date"
-                value={toDate}
-                max={today}
-                onChange={(e) => {
-                  setToDate(e.target.value);
-                  setPage(1);
-                }}
-                className={field}
+                type="search"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Nomor, nama, atau email"
+                className={`${field} w-full`}
               />
             </label>
             <label className="min-w-[12rem] text-sm font-semibold">
@@ -120,6 +123,32 @@ export default function AdminPage() {
                   Gagal memuat departemen.
                 </span>
               )}
+            </label>
+            <label className="text-sm font-semibold">
+              Dari tanggal
+              <input
+                type="date"
+                value={fromDate}
+                max={today}
+                onChange={(e) => {
+                  setFromDate(e.target.value);
+                  setPage(1);
+                }}
+                className={field}
+              />
+            </label>
+            <label className="text-sm font-semibold">
+              Sampai tanggal
+              <input
+                type="date"
+                value={toDate}
+                max={today}
+                onChange={(e) => {
+                  setToDate(e.target.value);
+                  setPage(1);
+                }}
+                className={field}
+              />
             </label>
           </div>
 

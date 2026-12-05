@@ -15,5 +15,5 @@ export const useDepartments = () =>
   useQuery({
     queryKey: ["departments"],
     queryFn: async () =>
-      (await api.get<DepartmentListResponse>("/departments")).data,
+      (await api.get<DepartmentListResponse>("/departments/dropdown")).data,
   });

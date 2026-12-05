@@ -32,7 +32,7 @@ export type AdminAttendanceResponse = {
 export type AdminAttendanceParams = {
   page?: number;
   page_size?: number;
-  employee_id?: string;
+  search?: string;
   department_id?: number;
   from_date?: string;
   to_date?: string;

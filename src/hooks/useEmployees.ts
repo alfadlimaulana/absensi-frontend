@@ -110,3 +110,19 @@ export function useSaveEmployee() {
     },
   });
 }
+
+export function useSetEmployeeActive() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, is_active }: { id: string; is_active: boolean }) =>
+      (
+        await api.patch<{ data: Employee }>(`/employees/${id}`, {
+          is_active,
+        })
+      ).data.data,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["employees"] });
+      qc.invalidateQueries({ queryKey: ["admin"] });
+    },
+  });
+}

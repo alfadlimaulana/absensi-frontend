@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import AdminShell from "../components/AdminShell";
 import EmployeeFormModal from "../components/EmployeeFormModal";
 import {
   useEmployees,
-  useSaveEmployee,
+  useSetEmployeeActive,
   type Employee,
   type EmployeeListParams,
 } from "../hooks/useEmployees";
@@ -32,6 +33,7 @@ const rowBtn =
   "rounded-lg px-3 py-1.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-[#0E7C86]";
 
 export default function EmployeesPage() {
+  const navigate = useNavigate();
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState<ActiveFilter>("all");
@@ -41,7 +43,12 @@ export default function EmployeesPage() {
   const [pageSize, setPageSize] = useState(20);
 
   const [editing, setEditing] = useState<Employee | "new" | null>(null);
-  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
+  const [menuPosition, setMenuPosition] = useState<{
+    top: number;
+    right: number;
+  } | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const departments = useDepartments();
 
   useEffect(() => {
@@ -51,6 +58,35 @@ export default function EmployeesPage() {
     }, 300);
     return () => window.clearTimeout(timer);
   }, [searchInput]);
+
+  useEffect(() => {
+    if (!menuOpenId) return;
+
+    function handlePointerDown(event: MouseEvent) {
+      if (!menuRef.current?.contains(event.target as Node)) {
+        setMenuOpenId(null);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setMenuOpenId(null);
+    }
+
+    function closeMenu() {
+      setMenuOpenId(null);
+    }
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("scroll", closeMenu, true);
+    window.addEventListener("resize", closeMenu);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("scroll", closeMenu, true);
+      window.removeEventListener("resize", closeMenu);
+    };
+  }, [menuOpenId]);
 
   const params: EmployeeListParams = {
     page,
@@ -64,16 +100,18 @@ export default function EmployeesPage() {
   };
 
   const { data, isLoading, isFetching, isError, error } = useEmployees(params);
-  const toggle = useSaveEmployee();
+  const toggle = useSetEmployeeActive();
 
   const rows = data?.data ?? [];
   const meta = data?.meta;
 
   function setActive(e: Employee, is_active: boolean) {
-    toggle.mutate(
-      { id: e.id, is_active },
-      { onSettled: () => setConfirmingId(null) },
-    );
+    toggle.mutate({ id: e.id, is_active });
+  }
+
+  function seeAttendances(e: Employee) {
+    const params = new URLSearchParams({ search: e.employee_number });
+    navigate(`/admin?${params.toString()}`);
   }
 
   return (
@@ -227,49 +265,78 @@ export default function EmployeesPage() {
                         </span>
                       </div>
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="flex flex-wrap justify-end gap-1">
-                        {confirmingId === e.id ? (
-                          <>
+                    <td className="px-4 py-3 text-right">
+                      <div
+                        ref={menuOpenId === e.id ? menuRef : undefined}
+                        className="inline-block text-left"
+                      >
+                        <button
+                          type="button"
+                          aria-haspopup="menu"
+                          aria-expanded={menuOpenId === e.id}
+                          onClick={(event) => {
+                            if (menuOpenId === e.id) {
+                              setMenuOpenId(null);
+                              return;
+                            }
+                            const rect =
+                              event.currentTarget.getBoundingClientRect();
+                            setMenuPosition({
+                              top: rect.bottom + 4,
+                              right: window.innerWidth - rect.right,
+                            });
+                            setMenuOpenId(e.id);
+                          }}
+                          className={`${rowBtn} text-[#0A5F67] hover:bg-[#E9F4F5]`}
+                        >
+                          Aksi
+                        </button>
+                        {menuOpenId === e.id && menuPosition && (
+                          <div
+                            role="menu"
+                            style={{
+                              top: menuPosition.top,
+                              right: menuPosition.right,
+                            }}
+                            className="fixed z-50 w-44 overflow-hidden rounded-lg border border-[#DDE2EC] bg-white py-1 text-left shadow-lg"
+                          >
                             <button
-                              onClick={() => setActive(e, false)}
-                              disabled={toggle.isPending}
-                              className={`${rowBtn} bg-[#B42318] text-white hover:bg-[#8F1B12]`}
-                            >
-                              Ya, nonaktifkan
-                            </button>
-                            <button
-                              onClick={() => setConfirmingId(null)}
-                              className={`${rowBtn} text-[#5A6580] hover:bg-[#F6F7FB]`}
-                            >
-                              Batal
-                            </button>
-                          </>
-                        ) : (
-                          <>
-                            <button
-                              onClick={() => setEditing(e)}
-                              className={`${rowBtn} text-[#0A5F67] hover:bg-[#E9F4F5]`}
+                              type="button"
+                              role="menuitem"
+                              onClick={() => {
+                                setEditing(e);
+                                setMenuOpenId(null);
+                              }}
+                              className="block w-full px-3 py-2 text-sm font-semibold text-[#14213D] hover:bg-[#F6F7FB]"
                             >
                               Ubah
                             </button>
-                            {e.is_active ? (
-                              <button
-                                onClick={() => setConfirmingId(e.id)}
-                                className={`${rowBtn} text-[#B42318] hover:bg-[#FDECEC]`}
-                              >
-                                Nonaktifkan
-                              </button>
-                            ) : (
-                              <button
-                                onClick={() => setActive(e, true)}
-                                disabled={toggle.isPending}
-                                className={`${rowBtn} text-[#1B7A4B] hover:bg-[#E7F6EE]`}
-                              >
-                                Aktifkan
-                              </button>
-                            )}
-                          </>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              disabled={toggle.isPending}
+                              onClick={() => {
+                                setActive(e, !e.is_active);
+                                setMenuOpenId(null);
+                              }}
+                              className={`block w-full px-3 py-2 text-sm font-semibold hover:bg-[#F6F7FB] disabled:cursor-not-allowed disabled:opacity-50 ${
+                                e.is_active ? "text-[#B42318]" : "text-[#1B7A4B]"
+                              }`}
+                            >
+                              {e.is_active ? "Nonaktifkan" : "Aktifkan"}
+                            </button>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => {
+                                seeAttendances(e);
+                                setMenuOpenId(null);
+                              }}
+                              className="block w-full px-3 py-2 text-sm font-semibold text-[#0A5F67] hover:bg-[#F6F7FB]"
+                            >
+                              Lihat absensi
+                            </button>
+                          </div>
                         )}
                       </div>
                     </td>
