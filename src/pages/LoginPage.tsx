@@ -52,17 +52,12 @@ export default function LoginPage() {
   });
 
   // Already signed in: go straight to the right home
-  if (user)
-    return (
-      <Navigate to={from ?? (user.role === "admin" ? "/admin" : "/")} replace />
-    );
+  if (user) return <Navigate to={from ?? "/"} replace />;
 
   const onSubmit = handleSubmit(async ({ email, password }) => {
     try {
-      const u = await login(email, password);
-      navigate(from ?? (u.role === "admin" ? "/admin" : "/"), {
-        replace: true,
-      });
+      await login(email, password);
+      navigate(from ?? "/", { replace: true });
     } catch (err) {
       setError("root", { message: loginErrorMessage(err) });
     }

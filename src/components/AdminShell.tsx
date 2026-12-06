@@ -1,5 +1,5 @@
 import { useAuth } from "../lib/auth";
-import { NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 
 const tabs = [
   { to: "/admin", label: "Absensi", end: true },
@@ -47,6 +47,12 @@ export default function AdminShell({
             <span className="hidden text-sm text-[#5A6580] sm:inline">
               {user?.name}
             </span>
+            <Link
+              to="/"
+              className="rounded-lg px-3 py-1.5 text-sm font-semibold text-[#0A5F67] hover:bg-[#E9F4F5] focus-visible:outline-2 focus-visible:outline-[#0E7C86]"
+            >
+              Absen Saya
+            </Link>
             <button
               onClick={logout}
               className="rounded-lg px-3 py-1.5 text-sm font-semibold text-[#5A6580] hover:bg-[#F6F7FB] focus-visible:outline-2 focus-visible:outline-[#0E7C86]"

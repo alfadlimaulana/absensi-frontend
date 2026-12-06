@@ -20,10 +20,11 @@ The frontend consumes the `absensi-backend` NestJS API.
 - Email/password login with JWT stored in `localStorage`.
 - Session restore through `GET /auth/me` on page load.
 - Route protection by authentication and by admin role.
+- Every account, including HRD admins, lands on the attendance page after login. Admins get an **Admin** link in the navbar to open the admin area, and an **Absen Saya** link there to return.
 - Employee attendance page:
   - Submit today's WFH attendance with a camera/photo upload.
-  - JPEG, PNG, or WebP only, maximum 10 MB.
-  - View the last 7 days of attendance history.
+  - JPEG, PNG, or WebP source photo up to 3 MB, compressed to about 300 KB before upload.
+  - View the last 7 days of attendance history and open each record read-only.
 - Admin attendance monitoring:
   - Search by employee number, name, or email.
   - Filter by department and date range.
@@ -106,7 +107,7 @@ There is no frontend test script configured.
 | Route | Access | Page |
 |---|---|---|
 | `/login` | Public | Login |
-| `/` | Any signed-in employee | Submit attendance and view history |
+| `/` | Any signed-in employee (including HRD admin) | Submit attendance and view history |
 | `/admin` | HRD admin | Attendance monitoring |
 | `/admin/employees` | HRD admin | Employee management |
 | `/admin/departments` | HRD admin | Department management |
@@ -154,6 +155,8 @@ Roles are mapped as:
 - `HRD_ADMIN` → `user.role === "admin"`
 - `EMPLOYEE` → `user.role === "employee"`
 
+An `HRD_ADMIN` is also an employee. After login, both roles are redirected to `/` (the attendance page) unless they were sent to `/login` from a protected route, in which case they return there. The admin area is reachable from the **Admin** link shown in the attendance navbar for admins only.
+
 ## API Usage
 
 The app talks to these backend endpoints:
@@ -172,7 +175,8 @@ Query hooks live in `src/hooks/` and cache data under keys such as `["employees"
 ## Attendance Photo Rules
 
 - Accepted formats: JPEG, PNG, WebP.
-- Maximum size: 10 MB.
+- Source photo maximum: 3 MB (larger files are rejected before processing).
+- Photos are compressed in the browser to about 300 KB (max 1600px, JPEG) before upload. If compression fails, the original photo (still up to 3 MB) is uploaded instead.
 - On phones, `capture="user"` opens the front camera.
 - Photos are uploaded as `multipart/form-data` with an optional `notes` field.
 - Only one attendance is allowed per employee per work date.
@@ -201,7 +205,7 @@ The production build is written to `dist/`. Serve it behind any static host that
 
 **Login fails or requests return `401`**
 
-Make sure the backend is running and the email/password account exists. The backend seed does not create employee accounts; create an HRD admin first as described in the backend README.
+Make sure the backend is running and the email/password account exists. The backend seed creates a default `HRD_ADMIN` account (`admin@mail.com` / `adminpassword`); see the backend README.
 
 **API requests hit the wrong server**
 
@@ -217,4 +221,4 @@ Camera access generally requires `localhost` or HTTPS. File selection still work
 
 **Photo upload is rejected**
 
-Check that the file is JPEG, PNG, or WebP and no larger than 10 MB.
+Check that the file is JPEG, PNG, or WebP and no larger than 3 MB before compression. The backend still enforces a 10 MB maximum on the uploaded file.

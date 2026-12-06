@@ -1,5 +1,6 @@
 import axios from "axios";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import LiveClock from "../components/LiveClock";
 import PhotoCapture from "../components/PhotoCapture";
 import PhotoModal from "../components/PhotoModal";
@@ -121,6 +122,14 @@ export default function AttendancePage() {
             <span className="hidden text-sm text-[#5A6580] sm:inline">
               {user?.full_name}
             </span>
+            {user?.role === "admin" && (
+              <Link
+                to="/admin"
+                className="rounded-lg px-3 py-1.5 text-sm font-semibold text-[#0A5F67] hover:bg-[#E9F4F5] focus-visible:outline-2 focus-visible:outline-[#0E7C86]"
+              >
+                Admin
+              </Link>
+            )}
             <button
               onClick={logout}
               className="rounded-lg px-3 py-1.5 text-sm font-semibold text-[#5A6580] hover:bg-[#F6F7FB] focus-visible:outline-2 focus-visible:outline-[#0E7C86]"
@@ -255,7 +264,9 @@ export default function AttendancePage() {
         </div>
 
         <aside className="h-fit rounded-2xl border border-[#DDE2EC] bg-white p-5">
-          <h2 className="text-lg font-bold">Riwayat absensi - 7 hari terakhir</h2>
+          <h2 className="text-lg font-bold">
+            Riwayat absensi - 7 hari terakhir
+          </h2>
           {history.isLoading && (
             <p className="mt-4 text-sm text-[#5A6580]">Memuat riwayat...</p>
           )}
