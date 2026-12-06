@@ -4,6 +4,10 @@ React single-page application for a work-from-home attendance system. Employees 
 
 The frontend consumes the `absensi-backend` NestJS API.
 
+## Live Demo
+
+The app is deployed at [absensi-frontend-liard.vercel.app](https://absensi-frontend-liard.vercel.app). The backend runs on Render, so the **first request may take a long time** (cold start) while the server wakes up. Subsequent requests are fast.
+
 ## Tech Stack
 
 - **Framework:** React 19 + TypeScript
